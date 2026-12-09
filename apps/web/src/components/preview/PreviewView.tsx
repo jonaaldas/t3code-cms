@@ -102,6 +102,7 @@ import { ServerBrowserSurface, type ServerBrowserHandle } from "~/browser/Server
 import { cn } from "~/lib/utils";
 import { useBrowserSurfaceStore } from "~/browser/browserSurfaceStore";
 import { usePreviewSession } from "./usePreviewSession";
+import { useSiteEdit } from "./useSiteEdit";
 import { ZoomIndicator } from "./ZoomIndicator";
 import { AgentBrowserCursor } from "./AgentBrowserCursor";
 import { PreviewFindBar } from "./PreviewFindBar";
@@ -241,6 +242,10 @@ export function PreviewView({
   const snapshot = tabId ? (previewState.sessions[tabId] ?? null) : null;
   const nativeServerTab = useRendersServerTabNatively(threadRef.environmentId, snapshot);
   const isServerTab = snapshot?.runtime === "server" && !nativeServerTab;
+  const siteEdit = useSiteEdit(
+    threadRef,
+    previewBridge && runtimeTabId && !isServerTab ? runtimeTabId : null,
+  );
   const serverOwnsRendering = snapshot?.runtime === "server";
   const serverSurfaceRef = useRef<ServerBrowserHandle | null>(null);
   const serverSurfaceBoxRef = useRef<HTMLDivElement | null>(null);
@@ -1007,6 +1012,8 @@ export function PreviewView({
         }
         onPickElement={previewBridge && tabId && !isServerTab ? handlePickElement : undefined}
         pickActive={pickActive}
+        onToggleSiteEdit={siteEdit.available ? siteEdit.toggle : undefined}
+        siteEditActive={siteEdit.active}
         pickDisabled={!tabId || isUnreachable}
         pickDisabledReason={
           isUnreachable

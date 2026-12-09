@@ -533,6 +533,9 @@ importers:
       '@t3tools/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@t3tools/site-edit':
+        specifier: workspace:*
+        version: link:../../packages/site-edit
       '@t3tools/ssh':
         specifier: workspace:*
         version: link:../../packages/ssh

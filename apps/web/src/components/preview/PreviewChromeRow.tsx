@@ -6,6 +6,7 @@ import {
   ExternalLink,
   MousePointerClick,
   PictureInPicture2,
+  TextCursorInput,
 } from "lucide-react";
 import {
   type FormEvent,
@@ -48,6 +49,9 @@ interface Props {
   pickActive?: boolean | undefined;
   pickDisabled?: boolean | undefined;
   pickDisabledReason?: string | undefined;
+  /** Present only when the page was built with the site-edit dev transform. */
+  onToggleSiteEdit?: (() => void) | undefined;
+  siteEditActive?: boolean | undefined;
   trailingActions?: ReactNode;
   leadingActions?: ReactNode;
 }
@@ -78,6 +82,8 @@ export function PreviewChromeRow({
   pickActive,
   pickDisabled,
   pickDisabledReason,
+  onToggleSiteEdit,
+  siteEditActive,
   trailingActions,
   leadingActions,
 }: Props) {
@@ -247,6 +253,27 @@ export function PreviewChromeRow({
             }
           >
             <MousePointerClick className={cn(pickActive && "text-primary")} />
+          </SharedTooltipTrigger>
+        ) : null}
+        {onToggleSiteEdit ? (
+          <SharedTooltipTrigger
+            render={
+              <Button
+                variant={siteEditActive ? "secondary" : "ghost"}
+                size="icon-xs"
+                onClick={onToggleSiteEdit}
+                aria-label={siteEditActive ? gt`Stop editing text` : gt`Edit page text`}
+                aria-pressed={siteEditActive ? "true" : "false"}
+                type="button"
+              />
+            }
+            label={
+              siteEditActive
+                ? gt`Stop editing text (Esc)`
+                : gt`Edit page text: click text to change it in the source file`
+            }
+          >
+            <TextCursorInput className={cn(siteEditActive && "text-primary")} />
           </SharedTooltipTrigger>
         ) : null}
         {onCapture ? (

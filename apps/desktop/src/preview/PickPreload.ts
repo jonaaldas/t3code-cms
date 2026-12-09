@@ -169,8 +169,9 @@ interface AnnotationSession {
 
 let activeSession: AnnotationSession | null = null;
 let annotationTheme: DesktopPreviewAnnotationTheme | null = null;
+export const currentAnnotationTheme = () => annotationTheme;
 
-const applyAnnotationTheme = (
+export const applyAnnotationTheme = (
   host: HTMLElement,
   theme: DesktopPreviewAnnotationTheme | null,
 ): void => {

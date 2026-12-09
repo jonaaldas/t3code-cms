@@ -17,7 +17,7 @@ export interface SfcTemplateNode {
   readonly tagType?: number;
   readonly content?: unknown;
   readonly props?: ReadonlyArray<{ readonly type: number; readonly name: string }>;
-  readonly children?: ReadonlyArray<SfcTemplateNode>;
+  readonly children?: ReadonlyArray<unknown>;
   readonly loc: { readonly start: SfcPosition; readonly end: SfcPosition };
 }
 
@@ -54,6 +54,12 @@ export interface TemplateScan {
   readonly parseErrors: number;
 }
 
+const isTemplateNode = (value: unknown): value is SfcTemplateNode =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as { type?: unknown }).type === "number" &&
+  typeof (value as { loc?: unknown }).loc === "object";
+
 const NODE_ELEMENT = 1;
 const NODE_TEXT = 2;
 const TAG_ELEMENT = 0;
@@ -82,9 +88,9 @@ export function scanTemplate(
       const text = literalTextOf(source, node);
       if (text) texts.push(text);
     }
-    for (const child of node.children ?? []) visit(child);
+    for (const child of node.children ?? []) if (isTemplateNode(child)) visit(child);
   };
-  for (const child of template.ast.children ?? []) visit(child);
+  for (const child of template.ast.children ?? []) if (isTemplateNode(child)) visit(child);
   return { texts, elements, parseErrors: errors.length };
 }
 
@@ -92,7 +98,7 @@ function literalTextOf(source: string, node: SfcTemplateNode): TemplateText | nu
   if (node.tagType !== TAG_ELEMENT && node.tagType !== TAG_COMPONENT) return null;
   const children = node.children ?? [];
   const only = children[0];
-  if (children.length !== 1 || !only || only.type !== NODE_TEXT) return null;
+  if (children.length !== 1 || !isTemplateNode(only) || only.type !== NODE_TEXT) return null;
   const overridesContent = (node.props ?? []).some(
     (prop) => prop.type === PROP_DIRECTIVE && (prop.name === "text" || prop.name === "html"),
   );

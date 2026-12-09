@@ -3,6 +3,7 @@ import type {
   PreviewViewportSetting,
   ScopedThreadRef,
 } from "@t3tools/contracts";
+import { SITE_EDIT_GUEST_CHANNEL, SITE_EDIT_HOST_CHANNEL } from "@t3tools/contracts";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -23,6 +24,7 @@ import {
   useBrowserSurfaceStore,
 } from "./browserSurfaceStore";
 import { useActiveBrowserRecordingTabIds } from "./browserRecording";
+import { attachSiteEditGuest, emitSiteEditGuestMessage } from "./siteEditGuestBus";
 import {
   browserViewportSettingKey,
   resolveBrowserViewportLayout,
@@ -52,6 +54,7 @@ interface ElectronWebview extends HTMLElement {
   webpreferences?: string;
   getWebContentsId: () => number;
   executeJavaScript: (code: string, userGesture?: boolean) => Promise<unknown>;
+  send: (channel: string, ...args: unknown[]) => void;
 }
 
 declare global {
@@ -205,11 +208,19 @@ export function HostedBrowserWebview(props: {
       );
     };
     const guestPointerDown = (event: Event) => {
+      const { channel, args } = event as Event & { channel?: string; args?: unknown[] };
       // Mirrors POINTER_DOWN_HOST_CHANNEL in apps/desktop/src/preview/GuestProtocol.ts.
-      if ((event as Event & { channel?: string }).channel === "preview:pointer-down") {
+      if (channel === "preview:pointer-down") {
         dismissHostPopups();
+      } else if (channel === SITE_EDIT_GUEST_CHANNEL) {
+        emitSiteEditGuestMessage(runtimeTabId, args?.[0]);
       }
     };
+    const detachSiteEdit = attachSiteEditGuest(runtimeTabId, (message) => {
+      try {
+        webview.send(SITE_EDIT_HOST_CHANNEL, message);
+      } catch {}
+    });
     // The desktop clears a destroyed guest's id; nothing reattaches this element, so remount it.
     const unsubscribeState = bridge.onStateChange((changedTabId, state) => {
       if (changedTabId !== runtimeTabId || registeredWebContentsId === null) return;
@@ -232,6 +243,7 @@ export function HostedBrowserWebview(props: {
       webview.removeEventListener("render-process-gone", recoverGuest);
       webview.removeEventListener("focus", dismissHostPopups);
       webview.removeEventListener("ipc-message", guestPointerDown);
+      detachSiteEdit();
     };
   }, [
     clientSettingsHydrated,

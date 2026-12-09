@@ -8,14 +8,18 @@ import { compile } from "tailwindcss";
 const directory = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
 const appRoot = NodePath.join(directory, "..");
 const sourcePath = NodePath.join(appRoot, "src", "preview", "Annotation.css");
-const preloadPath = NodePath.join(appRoot, "src", "preview", "PickPreload.ts");
+const preloadPaths = ["PickPreload.ts", "SiteEditPreload.ts"].map((file) =>
+  NodePath.join(appRoot, "src", "preview", file),
+);
 const outputPath = NodePath.join(appRoot, "src", "preview", "AnnotationStyles.generated.ts");
 const require = NodeModule.createRequire(import.meta.url);
 const tailwindRoot = NodePath.dirname(require.resolve("tailwindcss/package.json"));
 
 const [annotationSource, preloadSource, themeSource, preflightSource] = await Promise.all([
   NodeFSP.readFile(sourcePath, "utf8"),
-  NodeFSP.readFile(preloadPath, "utf8"),
+  Promise.all(preloadPaths.map((path) => NodeFSP.readFile(path, "utf8"))).then((sources) =>
+    sources.join("\n"),
+  ),
   NodeFSP.readFile(NodePath.join(tailwindRoot, "theme.css"), "utf8"),
   NodeFSP.readFile(NodePath.join(tailwindRoot, "preflight.css"), "utf8"),
 ]);

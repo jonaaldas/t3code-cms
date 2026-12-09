@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { PreviewAnnotationPayloadSchema } from "./ipc.ts";
 
 const SITE_EDIT_TEXT_MAX_LENGTH = 2_000;
 
@@ -58,3 +59,38 @@ export class SiteEditError extends Schema.TaggedError<SiteEditError>()("SiteEdit
   message: TrimmedNonEmptyString,
   cause: Schema.optional(Schema.Defect()),
 }) {}
+
+/** Guest preload to renderer (`ipcRenderer.sendToHost`), and renderer to guest (`webview.send`). */
+export const SITE_EDIT_GUEST_CHANNEL = "preview:site-edit";
+export const SITE_EDIT_HOST_CHANNEL = "preview:site-edit-host";
+
+/** What the preview page's preload may ask for. The renderer validates it; the page is untrusted. */
+export const SiteEditGuestMessage = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("ready") }),
+  /** The person left edit mode from inside the page (Escape with nothing selected). */
+  Schema.Struct({ type: Schema.Literal("exit") }),
+  Schema.Struct({
+    type: Schema.Literal("apply"),
+    requestId: SiteEditApplyTextInput.fields.operationId,
+    relativePath: SiteEditApplyTextInput.fields.relativePath,
+    sourceHash: SiteEditApplyTextInput.fields.sourceHash,
+    start: SiteEditApplyTextInput.fields.start,
+    end: SiteEditApplyTextInput.fields.end,
+    expectedText: SiteEditApplyTextInput.fields.expectedText,
+    newText: SiteEditApplyTextInput.fields.newText,
+  }),
+  Schema.Struct({ type: Schema.Literal("ask"), annotation: PreviewAnnotationPayloadSchema }),
+]);
+export type SiteEditGuestMessage = typeof SiteEditGuestMessage.Type;
+
+export type SiteEditResultStatus = "waiting" | "applied" | "conflict" | "rejected" | "error";
+
+export type SiteEditHostMessage =
+  | { readonly type: "mode"; readonly enabled: boolean }
+  | {
+      readonly type: "result";
+      readonly requestId: string;
+      readonly status: SiteEditResultStatus;
+      readonly message: string;
+      readonly reason?: SiteEditTextRejection;
+    };

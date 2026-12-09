@@ -240,6 +240,17 @@ export function createProjectEnvironmentAtoms<R, E>(
       scheduler: projectScheduler,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
+    // A save can wait for a running turn, so saves of one file queue behind each other.
+    applySiteText: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:site-edit:apply-text",
+      tag: WS_METHODS.siteEditApplyText,
+      scheduler: fileScheduler,
+      concurrency: {
+        mode: "serial",
+        key: ({ environmentId, input }) =>
+          JSON.stringify([environmentId, input.threadId, input.relativePath]),
+      },
+    }),
     writeFile: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:projects:write-file",
       tag: WS_METHODS.projectsWriteFile,

@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off - runs inside the site's own Vite/Nuxt process, not an Effect runtime.
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 
