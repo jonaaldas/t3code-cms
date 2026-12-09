@@ -1297,6 +1297,9 @@ importers:
       '@t3tools/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@t3tools/site-edit':
+        specifier: workspace:*
+        version: link:../../packages/site-edit
       '@t3tools/source-control-testing':
         specifier: workspace:*
         version: link:../../packages/source-control-testing

@@ -339,6 +339,7 @@ import {
   ProjectWriteFileInput,
   ProjectWriteFileResult,
 } from "./project.ts";
+import { SiteEditApplyTextInput, SiteEditApplyTextResult, SiteEditError } from "./siteEdit.ts";
 import {
   TerminalAttachInput,
   TerminalObserveInput,
@@ -523,6 +524,7 @@ export const WS_METHODS = {
   projectsSearchContents: "projects.searchContents",
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
+  siteEditApplyText: "siteEdit.applyText",
   projectsMutate: "projects.mutate",
   projectsEnsureScratch: "projects.ensureScratch",
   projectsCreateNew: "projects.createNew",
@@ -1799,6 +1801,12 @@ const WsProjectsWriteFileRpc = Rpc.make(WS_METHODS.projectsWriteFile, {
   error: Schema.Union([ProjectWriteFileError, EnvironmentAuthorizationError]),
 });
 
+const WsSiteEditApplyTextRpc = Rpc.make(WS_METHODS.siteEditApplyText, {
+  payload: SiteEditApplyTextInput,
+  success: SiteEditApplyTextResult,
+  error: Schema.Union([SiteEditError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsMutateRpc = Rpc.make(WS_METHODS.projectsMutate, {
   payload: ProjectMutation,
   success: Project,
@@ -2865,6 +2873,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,
+  WsSiteEditApplyTextRpc,
   WsProjectsMutateRpc,
   WsShellOpenInEditorRpc,
   WsFilesystemBrowseRpc,
