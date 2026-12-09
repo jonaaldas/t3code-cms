@@ -1944,6 +1944,7 @@ it.effect.each([
           namedProjectsRoot: process.cwd(),
         }),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(SiteEditService.SiteEditService)({}),
         Layer.mock(ServerEnvironment.ServerEnvironment)({
           getDescriptor: Effect.succeed({
             environmentId: EnvironmentId.make("config-test"),
@@ -2178,6 +2179,7 @@ it.effect(
           namedProjectsRoot: process.cwd(),
         }),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(SiteEditService.SiteEditService)({}),
         Layer.mock(ServerEnvironment.ServerEnvironment)({
           getDescriptor: Effect.succeed({
             environmentId: EnvironmentId.make("config-delta-test"),
@@ -2316,6 +2318,7 @@ it.effect("a scratch folder whose Git check recovers after the snapshot reaches 
         namedProjectsRoot: process.cwd(),
       }),
       Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+      Layer.mock(SiteEditService.SiteEditService)({}),
       Layer.mock(ServerEnvironment.ServerEnvironment)({
         getDescriptor: Effect.succeed({
           environmentId: EnvironmentId.make("config-scratch-test"),
@@ -2443,6 +2446,7 @@ it.effect("access changes made while the snapshot loads reach the client after i
                 namedProjectsRoot: "/unused",
               }),
               Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+              Layer.mock(SiteEditService.SiteEditService)({}),
               Layer.mock(ServerEnvironment.ServerEnvironment)({}),
               Layer.mock(EnvironmentAuth.EnvironmentAuth)({
                 listPairingLinks: () => Effect.succeed([]),
@@ -2603,6 +2607,7 @@ it.effect("on-demand clients get provider config without workspace snapshots", (
         namedProjectsRoot: process.cwd(),
       }),
       Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+      Layer.mock(SiteEditService.SiteEditService)({}),
       Layer.mock(ServerEnvironment.ServerEnvironment)({
         getDescriptor: Effect.succeed({
           environmentId: EnvironmentId.make("config-test"),
@@ -3072,6 +3077,7 @@ it.effect(
           namedProjectsRoot: process.cwd(),
         }),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(SiteEditService.SiteEditService)({}),
         Layer.mock(ServerEnvironment.ServerEnvironment)({
           getDescriptor: Effect.succeed({
             environmentId: EnvironmentId.make("check-stamp-delta-test"),
@@ -3296,6 +3302,7 @@ it.effect(
           Layer.mock(DirectEndpoints.DirectEndpoints)({}),
           Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
           Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+          Layer.mock(SiteEditService.SiteEditService)({}),
           Layer.mock(ServerEnvironment.ServerEnvironment)({}),
           Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
         );
@@ -3387,6 +3394,7 @@ it.effect(
           Layer.mock(DirectEndpoints.DirectEndpoints)({}),
           Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
           Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+          Layer.mock(SiteEditService.SiteEditService)({}),
           Layer.mock(ServerEnvironment.ServerEnvironment)({}),
           Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
         );
@@ -3472,6 +3480,7 @@ it.effect("a git action that fails partway still refreshes the repository status
       Layer.mock(DirectEndpoints.DirectEndpoints)({}),
       Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
       Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+      Layer.mock(SiteEditService.SiteEditService)({}),
       Layer.mock(ServerEnvironment.ServerEnvironment)({}),
       Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
     );
@@ -4673,6 +4682,7 @@ it.effect("ACP session RPCs list a thread missing its history and repair it on i
       Layer.mock(DirectEndpoints.DirectEndpoints)({}),
       Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
       Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+      Layer.mock(SiteEditService.SiteEditService)({}),
       Layer.mock(ServerEnvironment.ServerEnvironment)({}),
       Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
       Layer.mock(ProjectService.ProjectService)({
@@ -4871,6 +4881,7 @@ const makeWorkflowClient = Effect.fn("test.makeWorkflowClient")(function* (
     Layer.mock(DirectEndpoints.DirectEndpoints)({}),
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
     Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+    Layer.mock(SiteEditService.SiteEditService)({}),
     Layer.mock(ServerEnvironment.ServerEnvironment)({}),
     Layer.mock(EnvironmentAuth.EnvironmentAuth)({
       // Another client's session beside this one: the answer names only the one that sent it.
@@ -4941,6 +4952,7 @@ const makeAcpRegistryClient = Effect.fn("test.makeAcpRegistryClient")(function* 
     Layer.mock(DirectEndpoints.DirectEndpoints)({}),
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
     Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+    Layer.mock(SiteEditService.SiteEditService)({}),
     Layer.mock(ServerEnvironment.ServerEnvironment)({}),
     Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
     ServerSettings.layerTest({}, options.managedPolicy),
@@ -5152,6 +5164,7 @@ const makeOmittableShellWireCaller = Effect.fn("test.makeOmittableShellWireCalle
     Layer.mock(DirectEndpoints.DirectEndpoints)({}),
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
     Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+    Layer.mock(SiteEditService.SiteEditService)({}),
     Layer.mock(ServerEnvironment.ServerEnvironment)({}),
     Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
     Layer.mock(ThreadManagement.ThreadManagementService)({
@@ -5607,6 +5620,7 @@ it.effect(
           namedProjectsRoot: process.cwd(),
         }),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(SiteEditService.SiteEditService)({}),
         Layer.mock(ServerEnvironment.ServerEnvironment)({
           getDescriptor: Effect.succeed({
             environmentId: EnvironmentId.make("compact-config-test"),
@@ -5978,6 +5992,7 @@ it.effect(
           namedProjectsRoot: process.cwd(),
         }),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(SiteEditService.SiteEditService)({}),
         Layer.mock(ServerEnvironment.ServerEnvironment)({
           getDescriptor: Effect.succeed({
             environmentId: EnvironmentId.make("digest-mismatch-test"),
@@ -6479,6 +6494,7 @@ it.effect(
         Layer.mock(DirectEndpoints.DirectEndpoints)({}),
         Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(SiteEditService.SiteEditService)({}),
         Layer.mock(ServerEnvironment.ServerEnvironment)({}),
         Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
         Layer.mock(ThreadManagement.ThreadManagementService)({
@@ -6763,6 +6779,7 @@ it.effect(
           namedProjectsRoot: "/unused",
         }),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(SiteEditService.SiteEditService)({}),
         Layer.mock(ServerEnvironment.ServerEnvironment)({
           getDescriptor: Effect.succeed({
             environmentId: EnvironmentId.make("search-skills-test"),
@@ -6956,6 +6973,7 @@ it.effect("vcs.refreshStatus omits the full status payload when omitResult is tr
       Layer.mock(DirectEndpoints.DirectEndpoints)({}),
       Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
       Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+      Layer.mock(SiteEditService.SiteEditService)({}),
       Layer.mock(ServerEnvironment.ServerEnvironment)({}),
       Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
     );

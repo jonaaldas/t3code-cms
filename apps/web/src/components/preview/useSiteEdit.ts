@@ -14,9 +14,15 @@ import {
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
-import { sendToSiteEditGuest, subscribeSiteEditGuest } from "~/browser/siteEditGuestBus";
+import {
+  readSiteEditGuestState,
+  sendToSiteEditGuest,
+  setSiteEditActive,
+  subscribeSiteEditGuest,
+  subscribeSiteEditGuestState,
+} from "~/browser/siteEditGuestBus";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -36,16 +42,11 @@ export function useSiteEdit(threadRef: ScopedThreadRef, runtimeTabId: string | n
   const gt = useGT();
   const canWrite = useEnvironmentScope(threadRef.environmentId, AuthFilesystemWriteScope);
   const addPreviewAnnotation = useComposerDraftStore((store) => store.addPreviewAnnotation);
-  const [availableTabId, setAvailableTabId] = useState<string | null>(null);
-  const [activeTabId, setActiveTabId] = useState<string | null>(null);
-  const available = runtimeTabId !== null && availableTabId === runtimeTabId && canWrite;
-  const active = available && activeTabId === runtimeTabId;
-
-  const setActive = (next: boolean) => {
-    if (!runtimeTabId) return;
-    setActiveTabId(next ? runtimeTabId : null);
-    sendToSiteEditGuest(runtimeTabId, { type: "mode", enabled: next });
-  };
+  const guest = useSyncExternalStore(subscribeSiteEditGuestState, () =>
+    readSiteEditGuestState(runtimeTabId),
+  );
+  const available = runtimeTabId !== null && guest.ready && canWrite;
+  const active = available && guest.active;
 
   const rejectionMessage = (reason: SiteEditTextRejection) => {
     switch (reason) {
@@ -131,24 +132,10 @@ export function useSiteEdit(threadRef: ScopedThreadRef, runtimeTabId: string | n
   const onGuestMessage = useEffectEvent((tabId: string, raw: unknown) => {
     const message = Option.getOrNull(decodeGuestMessage(raw));
     if (!message) return;
-    switch (message.type) {
-      case "ready":
-        setAvailableTabId(tabId);
-        // A reload or navigation loads a fresh preload; restore the mode the person chose.
-        if (activeTabId === tabId) sendToSiteEditGuest(tabId, { type: "mode", enabled: true });
-        return;
-      case "exit":
-        if (activeTabId === tabId) setActive(false);
-        return;
-      case "apply":
-        if (activeTabId !== tabId || !canWrite) return;
-        void apply(tabId, message);
-        return;
-      case "ask":
-        if (activeTabId !== tabId) return;
-        addPreviewAnnotation(threadRef, message.annotation);
-        return;
-    }
+    // Only act on requests made while the person has edit mode on for this tab.
+    if (!readSiteEditGuestState(tabId).active) return;
+    if (message.type === "apply" && canWrite) void apply(tabId, message);
+    else if (message.type === "ask") addPreviewAnnotation(threadRef, message.annotation);
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the desktop guest's site-edit messages for this tab
@@ -160,6 +147,8 @@ export function useSiteEdit(threadRef: ScopedThreadRef, runtimeTabId: string | n
   return {
     available,
     active,
-    toggle: () => setActive(!active),
+    toggle: () => {
+      if (runtimeTabId) setSiteEditActive(runtimeTabId, !active);
+    },
   };
 }

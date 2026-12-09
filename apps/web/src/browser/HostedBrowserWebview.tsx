@@ -24,7 +24,11 @@ import {
   useBrowserSurfaceStore,
 } from "./browserSurfaceStore";
 import { useActiveBrowserRecordingTabIds } from "./browserRecording";
-import { attachSiteEditGuest, emitSiteEditGuestMessage } from "./siteEditGuestBus";
+import {
+  attachSiteEditGuest,
+  emitSiteEditGuestMessage,
+  resetSiteEditGuestPage,
+} from "./siteEditGuestBus";
 import {
   browserViewportSettingKey,
   resolveBrowserViewportLayout,
@@ -221,6 +225,7 @@ export function HostedBrowserWebview(props: {
         webview.send(SITE_EDIT_HOST_CHANNEL, message);
       } catch {}
     });
+    const siteEditNavigated = () => resetSiteEditGuestPage(runtimeTabId);
     // The desktop clears a destroyed guest's id; nothing reattaches this element, so remount it.
     const unsubscribeState = bridge.onStateChange((changedTabId, state) => {
       if (changedTabId !== runtimeTabId || registeredWebContentsId === null) return;
@@ -233,6 +238,7 @@ export function HostedBrowserWebview(props: {
     webview.addEventListener("render-process-gone", recoverGuest);
     webview.addEventListener("focus", dismissHostPopups);
     webview.addEventListener("ipc-message", guestPointerDown);
+    webview.addEventListener("did-navigate", siteEditNavigated);
     register();
     return () => {
       disposed = true;
@@ -243,6 +249,7 @@ export function HostedBrowserWebview(props: {
       webview.removeEventListener("render-process-gone", recoverGuest);
       webview.removeEventListener("focus", dismissHostPopups);
       webview.removeEventListener("ipc-message", guestPointerDown);
+      webview.removeEventListener("did-navigate", siteEditNavigated);
       detachSiteEdit();
     };
   }, [

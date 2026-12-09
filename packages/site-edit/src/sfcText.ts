@@ -122,23 +122,40 @@ function literalTextOf(source: string, node: SfcTemplateNode): TemplateText | nu
   };
 }
 
-/** `data-t3-text` value: `start:end:hash:path`. The path goes last because it may contain `:`. */
+/**
+ * `data-t3-text` value: `start:end:line:column:hash:path`. The path goes last because it may
+ * contain `:`. Line and column are the element's, which for a component is the call site.
+ */
 export const formatTextTarget = (input: {
   start: number;
   end: number;
+  line: number;
+  column: number;
   hash: string;
   path: string;
-}): string => `${input.start}:${input.end}:${input.hash}:${input.path}`;
+}): string =>
+  `${input.start}:${input.end}:${input.line}:${input.column}:${input.hash}:${input.path}`;
 
-export function parseTextTarget(
-  value: string,
-): { start: number; end: number; hash: string; path: string } | null {
-  const match = /^(\d+):(\d+):([0-9a-f]{8,64}):(.+)$/.exec(value);
+export function parseTextTarget(value: string): {
+  start: number;
+  end: number;
+  line: number;
+  column: number;
+  hash: string;
+  path: string;
+} | null {
+  const match = /^(\d+):(\d+):(\d+):(\d+):([0-9a-f]{8,64}):(.+)$/.exec(value);
   if (!match) return null;
-  const start = Number(match[1]);
-  const end = Number(match[2]);
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= end) return null;
-  return { start, end, hash: match[3]!, path: match[4]! };
+  const [start, end, line, column] = [match[1], match[2], match[3], match[4]].map(Number);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start! >= end!) return null;
+  return {
+    start: start!,
+    end: end!,
+    line: line!,
+    column: column!,
+    hash: match[5]!,
+    path: match[6]!,
+  };
 }
 
 /** `data-t3-loc` value: `line:column:path`. */
@@ -188,6 +205,8 @@ export function annotateSfc(
       attributes += ` ${TEXT_TARGET_ATTRIBUTE}="${formatTextTarget({
         start: text.start,
         end: text.end,
+        line: text.line,
+        column: text.column,
         hash: options.hash,
         path: options.path,
       })}"`;

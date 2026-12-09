@@ -63,6 +63,8 @@ describe("annotateSfc", () => {
     expect(values).toHaveLength(4);
     expect(PAGE.slice(values[0]!.start, values[0]!.end)).toBe("Buy from brands made in Ecuador");
     expect(values[0]!.path).toBe("pages/index.vue");
+    // Component text points at the call site, not at the component file.
+    expect(values[2]).toMatchObject({ line: 13, column: 5 });
     expect(compiler.parse(annotated!).errors).toEqual([]);
     expect(annotated).toContain('<h2 data-t3-loc="11:5:pages/index.vue">');
   });

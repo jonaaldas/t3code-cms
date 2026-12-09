@@ -75,11 +75,13 @@ const textTargetOf = (element: Element): Target | null => {
 };
 
 const locationOf = (element: Element): SourceLocation | null => {
-  const owner = element.closest(`[${SOURCE_LOCATION_ATTRIBUTE}]`);
-  const value = owner?.getAttribute(SOURCE_LOCATION_ATTRIBUTE);
-  if (value) return parseSourceLocation(value);
+  // A text target names its own element, which for component text is the call site.
   const target = textTargetOf(element);
-  return target ? { line: 0, column: 0, path: target.path } : null;
+  if (target) return { line: target.line, column: target.column, path: target.path };
+  const value = element
+    .closest(`[${SOURCE_LOCATION_ATTRIBUTE}]`)
+    ?.getAttribute(SOURCE_LOCATION_ATTRIBUTE);
+  return value ? parseSourceLocation(value) : null;
 };
 
 const sourceLabel = (location: SourceLocation | null) =>
@@ -197,6 +199,14 @@ function renderPanel() {
     note.className += " text-muted-foreground";
   }
   panel.append(note);
+
+  if (current.draft !== null && !current.editing) {
+    const draft = document.createElement("p");
+    draft.className = "truncate px-1 text-xs text-foreground";
+    draft.textContent = `Your text: “${current.draft}”`;
+    draft.title = current.draft;
+    panel.append(draft);
+  }
 
   const actions = document.createElement("div");
   actions.className = "flex items-center justify-end gap-1";
@@ -351,6 +361,7 @@ function onResult(message: Extract<SiteEditHostMessage, { type: "result" }>) {
 
 function select(element: HTMLElement) {
   if (selection?.editing) restoreOriginal(selection);
+  if (overlay) overlay.hover.style.display = "none";
   const editable = element.closest<HTMLElement>(`[${TEXT_TARGET_ATTRIBUTE}]`);
   const chosen =
     editable ?? element.closest<HTMLElement>(`[${SOURCE_LOCATION_ATTRIBUTE}]`) ?? element;
