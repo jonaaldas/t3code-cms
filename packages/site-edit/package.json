@@ -1,0 +1,32 @@
+{
+  "name": "@t3tools/site-edit",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./sfcText": {
+      "types": "./src/sfcText.ts",
+      "import": "./src/sfcText.ts"
+    },
+    "./hash": {
+      "types": "./src/hash.ts",
+      "import": "./src/hash.ts"
+    },
+    "./vitePlugin": {
+      "types": "./src/vitePlugin.ts",
+      "import": "./src/vitePlugin.ts"
+    },
+    "./nuxt": {
+      "types": "./src/nuxt.ts",
+      "import": "./src/nuxt.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@vue/compiler-sfc": "3.5.29",
+    "vite-plus": "catalog:"
+  }
+}
