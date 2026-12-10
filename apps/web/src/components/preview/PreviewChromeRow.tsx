@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Camera,
+  Check,
   ExternalLink,
   MousePointerClick,
   PictureInPicture2,
@@ -23,6 +24,7 @@ import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { cn } from "~/lib/utils";
 import { preloadThreadPreviewMiniPlayer } from "./ThreadPreviewMiniPlayerHost";
+import type { SiteSaveState } from "./useSiteSave";
 
 interface Props {
   url: string;
@@ -52,6 +54,8 @@ interface Props {
   /** Present only when the page was built with the site-edit dev transform. */
   onToggleSiteEdit?: (() => void) | undefined;
   siteEditActive?: boolean | undefined;
+  siteSaveState?: SiteSaveState | undefined;
+  onSiteSave?: (() => void) | undefined;
   trailingActions?: ReactNode;
   leadingActions?: ReactNode;
 }
@@ -84,6 +88,8 @@ export function PreviewChromeRow({
   pickDisabledReason,
   onToggleSiteEdit,
   siteEditActive,
+  siteSaveState,
+  onSiteSave,
   trailingActions,
   leadingActions,
 }: Props) {
@@ -274,6 +280,35 @@ export function PreviewChromeRow({
             }
           >
             <TextCursorInput className={cn(siteEditActive && "text-primary")} />
+          </SharedTooltipTrigger>
+        ) : null}
+        {siteSaveState && onSiteSave ? (
+          <SharedTooltipTrigger
+            render={
+              <Button
+                variant={siteSaveState === "unsaved" ? "default" : "ghost-muted"}
+                size="compact"
+                onClick={onSiteSave}
+                disabled={siteSaveState !== "unsaved"}
+                type="button"
+              />
+            }
+            label={
+              siteSaveState === "agent-working"
+                ? gt`The agent is still working. Save when it finishes.`
+                : siteSaveState === "saved"
+                  ? gt`All changes are saved.`
+                  : gt`Save every change to this site's history`
+            }
+          >
+            {siteSaveState === "saved" ? <Check /> : null}
+            {siteSaveState === "saving" ? (
+              <T>Saving…</T>
+            ) : siteSaveState === "saved" ? (
+              <T>Saved</T>
+            ) : (
+              <T>Save</T>
+            )}
           </SharedTooltipTrigger>
         ) : null}
         {onCapture ? (

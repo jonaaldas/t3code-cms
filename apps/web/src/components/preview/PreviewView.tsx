@@ -103,6 +103,7 @@ import { cn } from "~/lib/utils";
 import { useBrowserSurfaceStore } from "~/browser/browserSurfaceStore";
 import { usePreviewSession } from "./usePreviewSession";
 import { useSiteEdit } from "./useSiteEdit";
+import { useSiteSave } from "./useSiteSave";
 import { ZoomIndicator } from "./ZoomIndicator";
 import { AgentBrowserCursor } from "./AgentBrowserCursor";
 import { PreviewFindBar } from "./PreviewFindBar";
@@ -246,6 +247,7 @@ export function PreviewView({
     threadRef,
     previewBridge && runtimeTabId && !isServerTab ? runtimeTabId : null,
   );
+  const siteSave = useSiteSave(threadRef, siteEdit.available);
   const serverOwnsRendering = snapshot?.runtime === "server";
   const serverSurfaceRef = useRef<ServerBrowserHandle | null>(null);
   const serverSurfaceBoxRef = useRef<HTMLDivElement | null>(null);
@@ -1014,6 +1016,8 @@ export function PreviewView({
         pickActive={pickActive}
         onToggleSiteEdit={siteEdit.available ? siteEdit.toggle : undefined}
         siteEditActive={siteEdit.active}
+        siteSaveState={siteSave?.state}
+        onSiteSave={siteSave ? () => void siteSave.save() : undefined}
         pickDisabled={!tabId || isUnreachable}
         pickDisabledReason={
           isUnreachable
