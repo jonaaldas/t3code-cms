@@ -359,12 +359,32 @@ function onResult(message: Extract<SiteEditHostMessage, { type: "result" }>) {
   renderPanel();
 }
 
+const hasOwnText = (element: Element) =>
+  Array.from(element.childNodes).some(
+    (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
+  );
+
+/** The element a click on `target` means, or null for layout boxes, images and blank space. */
+function textOwner(target: Element): HTMLElement | null {
+  const editable = target.closest<HTMLElement>(`[${TEXT_TARGET_ATTRIBUTE}]`);
+  if (editable) return editable;
+  if (!(target instanceof HTMLElement) || !hasOwnText(target)) return null;
+  return target.closest<HTMLElement>(`[${SOURCE_LOCATION_ATTRIBUTE}]`) ?? target;
+}
+
 function select(element: HTMLElement) {
+  const chosen = textOwner(element);
+  if (!chosen) {
+    // Clicking away closes a plain panel, but never throws away typing or a save in flight.
+    if (selection && !selection.editing && selection.pending === null) {
+      selection = null;
+      renderPanel();
+    }
+    return;
+  }
   if (selection?.editing) restoreOriginal(selection);
   if (overlay) overlay.hover.style.display = "none";
-  const editable = element.closest<HTMLElement>(`[${TEXT_TARGET_ATTRIBUTE}]`);
-  const chosen =
-    editable ?? element.closest<HTMLElement>(`[${SOURCE_LOCATION_ATTRIBUTE}]`) ?? element;
+  const editable = chosen.hasAttribute(TEXT_TARGET_ATTRIBUTE) ? chosen : null;
   selection = {
     element: chosen,
     location: locationOf(chosen),
@@ -478,10 +498,7 @@ const onBlockedEvent = (event: Event) => {
 const onPointerMove = (event: PointerEvent) => {
   if (!overlay || isOverlayEvent(event)) return;
   const target = event.target instanceof Element ? event.target : null;
-  const candidate =
-    target?.closest(`[${TEXT_TARGET_ATTRIBUTE}]`) ??
-    target?.closest(`[${SOURCE_LOCATION_ATTRIBUTE}]`) ??
-    null;
+  const candidate = target ? textOwner(target) : null;
   place(overlay.hover, candidate === selection?.element ? null : candidate);
 };
 
