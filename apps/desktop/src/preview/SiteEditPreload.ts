@@ -45,8 +45,15 @@ interface Selection {
   readonly location: SourceLocation | null;
   /** Null when the selected text is not a literal in the template. */
   target: Target | null;
+  /** The node whose children are swapped while editing, and those children as Vue rendered them. */
+  host: HTMLElement | null;
+  /** Vue's rendered text node and its exact value, spacing included. */
+  textNode: Text | null;
+  originalRaw: string;
   originalNodes: ReadonlyArray<Node>;
   originalText: string;
+  /** Where the caret lives while editing: the text's own element, or a temporary wrapper. */
+  editor: HTMLElement | null;
   /** What the person typed; kept through conflicts and failed saves. */
   draft: string | null;
   pending: string | null;
@@ -69,7 +76,20 @@ const send = (message: SiteEditGuestMessage) =>
 const isOverlayEvent = (event: Event) =>
   overlay !== null && event.composedPath().includes(overlay.host);
 
+/** The one rendered text node a literal maps to; icons beside it render no text. */
+function literalTextNode(element: Element): Text | null {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let found: Text | null = null;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if ((node.nodeValue ?? "").trim() === "") continue;
+    if (found) return null;
+    found = node as Text;
+  }
+  return found;
+}
+
 const textTargetOf = (element: Element): Target | null => {
+  if (!literalTextNode(element)) return null;
   const value = element.getAttribute(TEXT_TARGET_ATTRIBUTE);
   return value === null ? null : parseTextTarget(value);
 };
@@ -237,35 +257,53 @@ function renderPanel() {
 }
 
 function restoreOriginal(current: Selection) {
-  const element = current.element;
-  element.removeAttribute("contenteditable");
-  element.removeEventListener("keydown", onEditKeyDown);
+  const editor = current.editor;
+  editor?.removeAttribute("contenteditable");
+  editor?.removeEventListener("keydown", onEditKeyDown);
   // Vue keeps references to the rendered text nodes, so they must survive editing for HMR to patch them.
-  element.replaceChildren(...current.originalNodes);
-  // Typing edits the rendered text node in place; put its value back too.
-  showText(current, current.originalText);
+  current.host?.replaceChildren(...current.originalNodes);
+  // Typing edits (or empties) the rendered text node in place; put its value back too.
+  if (current.textNode) current.textNode.nodeValue = current.originalRaw;
+  current.editor = null;
   current.editing = false;
 }
 
 /** Shows text in the rendered node itself, so Vue's next patch replaces it cleanly. */
 function showText(current: Selection, text: string) {
-  const only = current.element.childNodes;
-  if (only.length === 1 && only[0]?.nodeType === Node.TEXT_NODE) only[0].nodeValue = text;
+  const node = literalTextNode(current.element);
+  const raw = node?.nodeValue ?? "";
+  // Keep the spacing around the text, such as the gap before an icon.
+  if (node) node.nodeValue = raw.replace(/^(\s*)[\s\S]*?(\s*)$/, `$1${text}$2`);
 }
 
+const typedText = (current: Selection) =>
+  normalizeText(current.editor?.textContent ?? current.element.textContent ?? "");
+
 function beginEdit(current: Selection) {
-  if (!current.target) return;
-  const element = current.element;
-  current.originalNodes = Array.from(element.childNodes);
-  current.originalText = normalizeText(element.textContent ?? "");
+  const node = literalTextNode(current.element);
+  const host = node?.parentElement;
+  if (!current.target || !node || !host) return;
+  current.host = host;
+  current.textNode = node;
+  current.originalRaw = node.nodeValue ?? "";
+  current.originalNodes = Array.from(host.childNodes);
+  current.originalText = normalizeText(node.nodeValue ?? "");
   current.status = null;
   current.editing = true;
-  element.setAttribute("contenteditable", "plaintext-only");
-  if (current.draft !== null) element.textContent = current.draft;
-  element.addEventListener("keydown", onEditKeyDown);
-  element.focus({ preventScroll: true });
+  // Text beside an icon gets its own editable wrapper, so typing can't remove the icon.
+  let editor = host;
+  if (host.childNodes.length > 1) {
+    editor = document.createElement("span");
+    host.insertBefore(editor, node);
+    editor.append(node);
+  }
+  current.editor = editor;
+  editor.setAttribute("contenteditable", "plaintext-only");
+  if (current.draft !== null) editor.textContent = current.draft;
+  editor.addEventListener("keydown", onEditKeyDown);
+  editor.focus({ preventScroll: true });
   const range = document.createRange();
-  range.selectNodeContents(element);
+  range.selectNodeContents(editor);
   const pageSelection = window.getSelection();
   pageSelection?.removeAllRanges();
   pageSelection?.addRange(range);
@@ -274,7 +312,12 @@ function beginEdit(current: Selection) {
 
 function onEditKeyDown(event: KeyboardEvent) {
   if (event.isComposing) return;
-  if (event.key === "Enter") {
+  if (event.key === " " && (event.currentTarget as Element).closest("button, summary")) {
+    // A button treats Space as a press, so the character never reaches the text.
+    event.preventDefault();
+    event.stopPropagation();
+    document.execCommand("insertText", false, " ");
+  } else if (event.key === "Enter") {
     event.preventDefault();
     event.stopPropagation();
     save();
@@ -296,13 +339,11 @@ function cancelEdit() {
 function save() {
   const current = selection;
   if (!current || current.pending !== null) return;
-  const text = normalizeText(
-    current.editing ? (current.element.textContent ?? "") : (current.draft ?? ""),
-  );
+  const text = current.editing ? typedText(current) : normalizeText(current.draft ?? "");
   if (current.editing) restoreOriginal(current);
   // The template may have re-rendered (agent edit, HMR) since the selection was made.
   current.target = textTargetOf(current.element);
-  const expectedText = normalizeText(current.element.textContent ?? "");
+  const expectedText = normalizeText(literalTextNode(current.element)?.nodeValue ?? "");
   if (!current.target) {
     current.draft = text;
     current.status = { tone: "error", text: "This text is no longer a literal in the source." };
@@ -389,8 +430,12 @@ function select(element: HTMLElement) {
     element: chosen,
     location: locationOf(chosen),
     target: editable ? textTargetOf(editable) : null,
-    originalNodes: Array.from(chosen.childNodes),
-    originalText: normalizeText(chosen.textContent ?? ""),
+    host: null,
+    textNode: null,
+    originalRaw: "",
+    editor: null,
+    originalNodes: [],
+    originalText: normalizeText(literalTextNode(chosen)?.nodeValue ?? chosen.textContent ?? ""),
     draft: null,
     pending: null,
     status: null,
@@ -433,7 +478,7 @@ function ask() {
   const current = selection;
   if (!current) return;
   if (current.editing) {
-    const typed = normalizeText(current.element.textContent ?? "");
+    const typed = typedText(current);
     if (typed !== current.originalText) current.draft = typed;
     restoreOriginal(current);
   }
@@ -489,7 +534,14 @@ function ask() {
 const onBlockedEvent = (event: Event) => {
   if (isOverlayEvent(event)) return;
   const target = event.target;
-  if (selection?.editing && target instanceof Node && selection.element.contains(target)) return;
+  if (selection?.editing && target instanceof Node && selection.element.contains(target)) {
+    // Let the caret move inside the text, but never follow a link or submit a form while typing.
+    event.stopPropagation();
+    if (event.type === "click" || event.type === "auxclick" || event.type === "submit") {
+      event.preventDefault();
+    }
+    return;
+  }
   event.preventDefault();
   event.stopPropagation();
   if (event.type === "click" && target instanceof HTMLElement) select(target);

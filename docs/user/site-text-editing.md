@@ -20,7 +20,7 @@ The module does nothing in production builds. In development it marks each eleme
 
 1. Start the site's dev server in the thread's worktree (for example `npm run dev` in a terminal) and open it in the preview.
 2. Click **Edit page text** in the preview toolbar. The button appears once the page has loaded with the module.
-3. Click a heading, a paragraph or a button label. Type the new text, then press Enter to save or Escape to cancel. The panel shows the source file, and says when the same text appears more than once on the page because it comes from a shared component.
+3. Click a heading, a paragraph, a link or a button label. Type the new text, then press Enter to save or Escape to cancel. The panel shows the source file, and says when the same text appears more than once on the page because it comes from a shared component.
 
 4. When you're happy with the page, click **Save** in the preview toolbar. It records every change in the site's folder, yours and the agent's, as one commit with a written summary. The button reads **Saved** when nothing is left to save. Publishing the site is a separate step.
 
@@ -28,4 +28,5 @@ Things to know:
 
 - While an agent is working in the same folder, your save waits and the panel says so. It is written as soon as the turn finishes.
 - If the file changed after the page loaded, for example because the agent edited it, nothing is overwritten. Your text stays in the panel: check the page, then choose **Save my text** to apply it to the new version.
+- For links and buttons only the wording changes. To change where a link goes or what a button does, ask the agent.
 - New text is saved as plain text. Characters like `<` or `{{` are written so that they show literally.

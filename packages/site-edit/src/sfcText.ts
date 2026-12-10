@@ -62,6 +62,7 @@ const isTemplateNode = (value: unknown): value is SfcTemplateNode =>
 
 const NODE_ELEMENT = 1;
 const NODE_TEXT = 2;
+const NODE_COMMENT = 3;
 const TAG_ELEMENT = 0;
 const TAG_COMPONENT = 1;
 const PROP_DIRECTIVE = 7;
@@ -97,8 +98,26 @@ export function scanTemplate(
 function literalTextOf(source: string, node: SfcTemplateNode): TemplateText | null {
   if (node.tagType !== TAG_ELEMENT && node.tagType !== TAG_COMPONENT) return null;
   const children = node.children ?? [];
-  const only = children[0];
-  if (children.length !== 1 || !isTemplateNode(only) || only.type !== NODE_TEXT) return null;
+  if (!children.every(isTemplateNode)) return null;
+  // One run of literal text, optionally beside empty elements such as icons (`Visit <ArrowIcon />`).
+  const meaningful = children.filter(
+    (child) =>
+      child.type !== NODE_COMMENT &&
+      !(
+        child.type === NODE_TEXT &&
+        typeof child.content === "string" &&
+        child.content.trim() === ""
+      ),
+  );
+  const texts = meaningful.filter((child) => child.type === NODE_TEXT);
+  const only = texts[0];
+  if (texts.length !== 1 || !only) return null;
+  const decorationsOnly = meaningful.every(
+    (child) =>
+      child === only ||
+      (child.type === NODE_ELEMENT && child.tag !== "slot" && (child.children ?? []).length === 0),
+  );
+  if (!decorationsOnly) return null;
   const overridesContent = (node.props ?? []).some(
     (prop) => prop.type === PROP_DIRECTIVE && (prop.name === "text" || prop.name === "html"),
   );

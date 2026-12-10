@@ -24,6 +24,9 @@ const title = 'Buy local'
     <Button variant="link">Clear filters</Button>
     <Button>Clear filters</Button>
     <span v-text="title" />
+    <NuxtLink to="/admin">Back office <ArrowRight class="size-4" /></NuxtLink>
+    <a href="/site"><Globe /> {{ title }}</a>
+    <p>Hello <strong>world</strong></p>
   </section>
 </template>
 `;
@@ -44,8 +47,27 @@ describe("scanTemplate", () => {
       "Tom & Jerry",
       "Clear filters",
       "Clear filters",
+      "Back office",
+      "world",
     ]);
     expect(texts[2]!.start).not.toBe(texts[3]!.start);
+  });
+});
+
+describe("applyTextEdit beside an icon", () => {
+  it("changes only the link text and keeps the icon and destination", () => {
+    const target = textOf(PAGE, "Back office");
+    const outcome = applyTextEdit(PAGE, compiler, {
+      filename: "Page.vue",
+      start: target.start,
+      end: target.end,
+      expectedText: "Back office",
+      newText: "Staff area",
+    });
+    if (!outcome.ok) throw new Error(outcome.reason);
+    expect(outcome.source).toContain(
+      `<NuxtLink to="/admin">Staff area <ArrowRight class="size-4" /></NuxtLink>`,
+    );
   });
 });
 
@@ -60,7 +82,7 @@ describe("annotateSfc", () => {
     const values = [
       ...annotated!.matchAll(new RegExp(`${TEXT_TARGET_ATTRIBUTE}="([^"]+)"`, "g")),
     ].map((match) => parseTextTarget(match[1]!)!);
-    expect(values).toHaveLength(4);
+    expect(values).toHaveLength(6);
     expect(PAGE.slice(values[0]!.start, values[0]!.end)).toBe("Buy from brands made in Ecuador");
     expect(values[0]!.path).toBe("pages/index.vue");
     // Component text points at the call site, not at the component file.
